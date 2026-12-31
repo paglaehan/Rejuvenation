@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniForm — Form Builder & Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2 font-bold text-lg text-indigo-600 cursor-pointer" onclick="switchView('fill')">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        MiniForm
+      </div>
+      <div class="flex gap-2">
+        <button id="nav-fill" onclick="switchView('fill')" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white transition">
+          Fill Form
+        </button>
+        <button id="nav-admin" onclick="switchView('admin')" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          Admin Panel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+
+    <!-- ==================== PUBLIC FORM VIEW ==================== -->
+    <section id="view-fill" class="max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Select Form</label>
+          <select id="public-form-select" onchange="renderPublicForm()" class="w-full sm:w-72 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+        </div>
+        <div id="sheet-status-badge" class="text-xs px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 self-start sm:self-center">
+          Sheets: Not connected
+        </div>
+      </div>
+
+      <div id="public-form-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 border-t-4 border-t-indigo-600">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="view-admin" class="hidden">
+      <!-- Admin Tabs -->
+      <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 pb-3">
+        <button onclick="switchAdminTab('builder')" id="tab-builder" class="admin-tab px-4 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700">
+          1. Form Builder
+        </button>
+        <button onclick="switchAdminTab('integrations')" id="tab-integrations" class="admin-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+          2. & 3. Integrations (Sheets & AI)
+        </button>
+        <button onclick="switchAdminTab('responses')" id="tab-responses" class="admin-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+          4. Responses & AI Summary
+        </button>
+      </div>
+
+      <!-- TAB 1: FORM BUILDER -->
+      <div id="admin-tab-builder" class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold mb-4">Create a New Form</h2>
+          <div class="grid gap-4 mb-6">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Form Title *</label>
+              <input id="new-form-title" type="text" placeholder="e.g., Workshop Registration Form" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Description</label>
+              <input id="new-form-desc" type="text" placeholder="Short description for respondents" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-5 mb-6">
+            <h3 class="text-sm font-semibold text-slate-700 mb-3">Add Field</h3>
+            <div class="grid sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-4">
+                <label class="block text-xs text-slate-500 mb-1">Field Label</label>
+                <input id="field-label" type="text" placeholder="e.g., Full Name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs text-slate-500 mb-1">Field Type</label>
+                <select id="field-type" onchange="toggleDropdownOptions()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="email">Email</option>
+                  <option value="dropdown">Dropdown</option>
+                </select>
+              </div>
+              <div id="dropdown-options-wrap" class="sm:col-span-3 hidden">
+                <label class="block text-xs text-slate-500 mb-1">Options (comma-separated)</label>
+                <input id="field-options" type="text" placeholder="Yes, No, Maybe" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div class="sm:col-span-2 flex items-center gap-2">
+                <label class="flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                  <input id="field-required" type="checkbox" checked class="rounded text-indigo-600" />
+                  Req.
+                </label>
+                <button onclick="addDraftField()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-3 py-2 rounded-lg transition">
+                  + Add
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <h3 class="text-sm font-semibold text-slate-700 mb-2">Draft Fields</h3>
+            <ul id="draft-fields-list" class="space-y-2 text-sm text-slate-600"></ul>
+          </div>
+
+          <button onclick="saveNewForm()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg text-sm transition">
+            Save & Publish Form
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold mb-3">Existing Forms</h2>
+          <div id="admin-forms-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INTEGRATIONS -->
+      <div id="admin-tab-integrations" class="hidden space-y-6">
+        <!-- Google Sheets Connection -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold mb-1">Google Sheets Connection</h2>
+          <p class="text-sm text-slate-500 mb-4">
+            Paste your deployed Google Apps Script Web App URL below. Every new form submission will automatically append a row to your Google Sheet.
+          </p>
+          <div class="space-y-3">
+            <input id="cfg-sheet-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+                Save Connection
+              </button>
+              <button onclick="testSheetConnection()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition">
+                Send Test Row
+              </button>
+            </div>
+            <p id="sheet-test-msg" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+
+        <!-- AI API Connection -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold mb-1">AI API Connection</h2>
+          <p class="text-sm text-slate-500 mb-4">
+            Enter your Gemini or OpenAI API key. It is stored locally in your browser (<code class="bg-slate-100 px-1 rounded">localStorage</code>) and used directly to summarize responses.
+          </p>
+          <div class="grid sm:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Provider</label>
+              <select id="cfg-ai-provider" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+                <option value="openai">OpenAI (gpt-4o-mini)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">API Key</label>
+              <input id="cfg-ai-key" type="password" placeholder="AIza... or sk-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+          <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+            Save AI Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 3: RESPONSES & AI SUMMARY -->
+      <div id="admin-tab-responses" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">View Responses For</label>
+            <select id="admin-resp-form-select" onchange="renderResponses()" class="w-full sm:w-72 border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="generateAISummary()" id="btn-ai-summary" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
+              ✨ Get AI Summary
+            </button>
+            <button onclick="clearFormResponses()" class="bg-red-50 hover:bg-red-100 text-red-600 text-sm font-medium px-4 py-2.5 rounded-lg transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Summary Output -->
+        <div id="ai-summary-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-6">
+          <h3 class="text-sm font-bold text-indigo-900 mb-2">✨ AI Summary</h3>
+          <div id="ai-summary-content" class="text-sm text-indigo-950 whitespace-pre-wrap leading-relaxed"></div>
+        </div>
+
+        <!-- Responses Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold">Submissions</h2>
+            <span id="resp-count" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">0 responses</span>
+          </div>
+          <div id="responses-table-container"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEYS = {
+      forms: 'miniform_forms_v1',
+      responses: 'miniform_responses_v1',
+      settings: 'miniform_settings_v1'
+    };
+
+    const defaultForms = [
+      {
+        id: 'sample-feedback',
+        title: 'Course Feedback Form',
+        description: 'Share your quick feedback about the web development class.',
+        fields: [
+          { id: 'f1', label: 'Full Name', type: 'text', required: true, options: [] },
+          { id: 'f2', label: 'Email Address', type: 'email', required: true, options: [] },
+          { id: 'f3', label: 'Rating (1-5)', type: 'number', required: true, options: [] },
+          { id: 'f4', label: 'Favorite Topic', type: 'dropdown', required: true, options: ['HTML/CSS', 'JavaScript', 'APIs & AI', 'Deployment'] }
+        ]
+      }
+    ];
+
+    let forms = JSON.parse(localStorage.getItem(STORAGE_KEYS.forms)) || defaultForms;
+    let responses = JSON.parse(localStorage.getItem(STORAGE_KEYS.responses)) || {};
+    let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings)) || {
+      sheetUrl: '',
+      aiProvider: 'gemini',
+      aiKey: ''
+    };
+    let draftFields = [];
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEYS.forms, JSON.stringify(forms));
+      localStorage.setItem(STORAGE_KEYS.responses, JSON.stringify(responses));
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 3000);
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchView(view) {
+      document.getElementById('view-fill').classList.toggle('hidden', view !== 'fill');
+      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+
+      const navFill = document.getElementById('nav-fill');
+      const navAdmin = document.getElementById('nav-admin');
+      if (view === 'fill') {
+        navFill.className = 'px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white transition';
+        navAdmin.className = 'px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+        populateSelectors();
+        renderPublicForm();
+      } else {
+        navAdmin.className = 'px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white transition';
+        navFill.className = 'px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+        renderAdminFormsList();
+        populateSelectors();
+        renderResponses();
+      }
+    }
+
+    function switchAdminTab(tab) {
+      ['builder', 'integrations', 'responses'].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'admin-tab px-4 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700'
+          : 'admin-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100';
+      });
+      if (tab === 'responses') {
+        populateSelectors();
+        renderResponses();
+      }
+    }
+
+    // ==================== FORM BUILDER ====================
+    function toggleDropdownOptions() {
+      const isDropdown = document.getElementById('field-type').value === 'dropdown';
+      document.getElementById('dropdown-options-wrap').classList.toggle('hidden', !isDropdown);
+    }
+
+    function addDraftField() {
+      const label = document.getElementById('field-label').value.trim();
+      const type = document.getElementById('field-type').value;
+      const required = document.getElementById('field-required').checked;
+      const rawOptions = document.getElementById('field-options').value;
+
+      if (!label) return showToast('Please enter a field label.');
+      let options = [];
+      if (type === 'dropdown') {
+        options = rawOptions.split(',').map(s => s.trim()).filter(Boolean);
+        if (options.length === 0) return showToast('Add at least one comma-separated option.');
+      }
+
+      draftFields.push({
+        id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label,
+        type,
+        required,
+        options
+      });
+
+      document.getElementById('field-label').value = '';
+      document.getElementById('field-options').value = '';
+      renderDraftFields();
+    }
+
+    function removeDraftField(index) {
+      draftFields.splice(index, 1);
+      renderDraftFields();
+    }
+
+    function renderDraftFields() {
+      const list = document.getElementById('draft-fields-list');
+      if (draftFields.length === 0) {
+        list.innerHTML = '<li class="text-slate-400 italic">No fields added yet. Add Text, Number, Email, or Dropdown fields above.</li>';
+        return;
+      }
+      list.innerHTML = draftFields.map((f, i) => `
+        <li class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          <div>
+            <span class="font-medium text-slate-800">${escapeHtml(f.label)}</span>
+            <span class="ml-2 text-xs uppercase bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">${f.type}</span>
+            ${f.required ? '<span class="ml-1 text-xs text-red-500">*</span>' : ''}
+            ${f.options.length ? `<div class="text-xs text-slate-500 mt-0.5">Options: ${escapeHtml(f.options.join(', '))}</div>` : ''}
+          </div>
+          <button onclick="removeDraftField(${i})" class="text-xs text-red-600 hover:underline">Remove</button>
+        </li>
+      `).join('');
+    }
+
+    function saveNewForm() {
+      const title = document.getElementById('new-form-title').value.trim();
+      const description = document.getElementById('new-form-desc').value.trim();
+      if (!title) return showToast('Please enter a form title.');
+      if (draftFields.length === 0) return showToast('Add at least one field to the form.');
+
+      const newForm = {
+        id: 'form_' + Date.now(),
+        title,
+        description,
+        fields: [...draftFields]
+      };
+      forms.unshift(newForm);
+      draftFields = [];
+      document.getElementById('new-form-title').value = '';
+      document.getElementById('new-form-desc').value = '';
+      persist();
+      renderDraftFields();
+      renderAdminFormsList();
+      populateSelectors();
+      showToast('Form created and published!');
+    }
+
+    function deleteForm(id) {
+      if (!confirm('Delete this form and its local responses?')) return;
+      forms = forms.filter(f => f.id !== id);
+      delete responses[id];
+      persist();
+      renderAdminFormsList();
+      populateSelectors();
+      showToast('Form deleted.');
+    }
+
+    function renderAdminFormsList() {
+      const el = document.getElementById('admin-forms-list');
+      if (forms.length === 0) {
+        el.innerHTML = '<p class="text-sm text-slate-400">No forms yet.</p>';
+        return;
+      }
+      el.innerHTML = forms.map(f => {
+        const count = (responses[f.id] || []).length;
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-slate-200 rounded-xl p-4">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHtml(f.title)}</div>
+              <div class="text-xs text-slate-500">${f.fields.length} fields • ${count} responses</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openFormToFill('${f.id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg font-medium hover:bg-indigo-100">Fill</button>
+              <button onclick="deleteForm('${f.id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1.5 rounded-lg font-medium hover:bg-red-100">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFormToFill(id) {
+      switchView('fill');
+      document.getElementById('public-form-select').value = id;
+      renderPublicForm();
+    }
+
+    // ==================== SELECTORS & PUBLIC FORM ====================
+    function populateSelectors() {
+      const pubSel = document.getElementById('public-form-select');
+      const admSel = document.getElementById('admin-resp-form-select');
+      const prevPub = pubSel.value;
+      const prevAdm = admSel.value;
+
+      const optionsHtml = forms.map(f => `<option value="${f.id}">${escapeHtml(f.title)}</option>`).join('');
+      pubSel.innerHTML = optionsHtml || '<option value="">No forms available</option>';
+      admSel.innerHTML = optionsHtml || '<option value="">No forms available</option>';
+
+      if (forms.some(f => f.id === prevPub)) pubSel.value = prevPub;
+      if (forms.some(f => f.id === prevAdm)) admSel.value = prevAdm;
+
+      const badge = document.getElementById('sheet-status-badge');
+      if (settings.sheetUrl) {
+        badge.textContent = 'Sheets: Connected';
+        badge.className = 'text-xs px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 font-medium self-start sm:self-center';
+      } else {
+        badge.textContent = 'Sheets: Not connected';
+        badge.className = 'text-xs px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 self-start sm:self-center';
+      }
+    }
+
+    function renderPublicForm() {
+      const id = document.getElementById('public-form-select').value;
+      const container = document.getElementById('public-form-container');
+      const form = forms.find(f => f.id === id);
+
+      if (!form) {
+        container.innerHTML = '<p class="text-slate-500 text-sm">No form found. Go to Admin Panel to create one.</p>';
+        return;
+      }
+
+      const fieldsHtml = form.fields.map(f => {
+        const reqAttr = f.required ? 'required' : '';
+        const star = f.required ? '<span class="text-red-500 ml-0.5">*</span>' : '';
+        if (f.type === 'dropdown') {
+          return `
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">${escapeHtml(f.label)}${star}</label>
+              <select name="${f.id}" ${reqAttr} class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="">Select an option...</option>
+                ${f.options.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        }
+        return `
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">${escapeHtml(f.label)}${star}</label>
+            <input type="${f.type}" name="${f.id}" ${reqAttr} placeholder="Your answer" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <h1 class="text-2xl font-bold text-slate-900 mb-1">${escapeHtml(form.title)}</h1>
+        ${form.description ? `<p class="text-sm text-slate-500 mb-6">${escapeHtml(form.description)}</p>` : '<div class="mb-6"></div>'}
+        <form onsubmit="handleFormSubmit(event, '${form.id}')" class="space-y-5">
+          ${fieldsHtml}
+          <button type="submit" id="submit-btn" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-8 py-2.5 rounded-lg text-sm transition">
+            Submit Response
+          </button>
+        </form>
+      `;
+    }
+
+    async function handleFormSubmit(e, formId) {
+      e.preventDefault();
+      const form = forms.find(f => f.id === formId);
+      if (!form) return;
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      const formData = new FormData(e.target);
+      const entry = { Timestamp: new Date().toLocaleString() };
+      form.fields.forEach(f => {
+        entry[f.label] = formData.get(f.id) || '';
+      });
+
+      if (!responses[formId]) responses[formId] = [];
+      responses[formId].push(entry);
+      persist();
+
+      // Send to Google Sheets if connected
+      if (settings.sheetUrl) {
+        try {
+          await fetch(settings.sheetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ formTitle: form.title, data: entry })
+          });
+          showToast('Saved locally & sent to Google Sheets!');
+        } catch (err) {
+          showToast('Saved locally, but Google Sheets sync failed.');
+        }
+      } else {
+        showToast('Response saved! (Connect Google Sheets in Admin Panel to sync)');
+      }
+
+      e.target.reset();
+      btn.disabled = false;
+      btn.textContent = 'Submit Response';
+    }
+
+    // ==================== INTEGRATIONS ====================
+    function loadSettingsUI() {
+      document.getElementById('cfg-sheet-url').value = settings.sheetUrl || '';
+      document.getElementById('cfg-ai-provider').value = settings.aiProvider || 'gemini';
+      document.getElementById('cfg-ai-key').value = settings.aiKey || '';
+    }
+
+    function saveSettings() {
+      settings.sheetUrl = document.getElementById('cfg-sheet-url').value.trim();
+      settings.aiProvider = document.getElementById('cfg-ai-provider').value;
+      settings.aiKey = document.getElementById('cfg-ai-key').value.trim();
+      persist();
+      populateSelectors();
+      showToast('Settings saved successfully!');
+    }
+
+    async function testSheetConnection() {
+      const url = document.getElementById('cfg-sheet-url').value.trim();
+      const msg = document.getElementById('sheet-test-msg');
+      if (!url) {
+        msg.textContent = 'Please paste your Web App URL first.';
+        return;
+      }
+      msg.textContent = 'Sending test row...';
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            formTitle: 'Connection Test',
+            data: { Timestamp: new Date().toLocaleString(), Status: 'Connected OK' }
+          })
+        });
+        msg.textContent = 'Test row sent! Check your Google Sheet to confirm.';
+      } catch (err) {
+        msg.textContent = 'Error sending test row. Check the URL and deployment permissions.';
+      }
+    }
+
+    // ==================== RESPONSES & AI SUMMARY ====================
+    function renderResponses() {
+      const formId = document.getElementById('admin-resp-form-select').value;
+      const list = responses[formId] || [];
+      document.getElementById('resp-count').textContent = `${list.length} response${list.length === 1 ? '' : 's'}`;
+      document.getElementById('ai-summary-box').classList.add('hidden');
+
+      const container = document.getElementById('responses-table-container');
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-400">No responses recorded for this form yet.</p>';
+        return;
+      }
+
+      const headers = Object.keys(list[0]);
+      container.innerHTML = `
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200">
+              ${headers.map(h => `<th class="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(row => `
+              <tr class="border-b border-slate-100 hover:bg-slate-50">
+                ${headers.map(h => `<td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(String(row[h] ?? ''))}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function clearFormResponses() {
+      const formId = document.getElementById('admin-resp-form-select').value;
+      if (!formId || !confirm('Clear all local responses for this form?')) return;
+      responses[formId] = [];
+      persist();
+      renderResponses();
+      showToast('Responses cleared.');
+    }
+
+    async function generateAISummary() {
+      const formId = document.getElementById('admin-resp-form-select').value;
+      const form = forms.find(f => f.id === formId);
+      const list = responses[formId] || [];
+
+      if (!settings.aiKey) {
+        showToast('Please add your AI API Key in Tab 2 first.');
+        switchAdminTab('integrations');
+        return;
+      }
+      if (list.length === 0) {
+        return showToast('No responses to summarize yet.');
+      }
+
+      const btn = document.getElementById('btn-ai-summary');
+      const box = document.getElementById('ai-summary-box');
+      const content = document.getElementById('ai-summary-content');
+      btn.disabled = true;
+      btn.textContent = 'Summarizing...';
+      box.classList.remove('hidden');
+      content.textContent = 'Analyzing responses with AI...';
+
+      const prompt = `Summarize the following ${list.length} form responses for "${form.title}". Include key patterns, numeric averages if applicable, popular dropdown choices, and 2-3 brief takeaways.\n\nData:\n${JSON.stringify(list, null, 2)}`;
+
+      try {
+        let summaryText = '';
+        if (settings.aiProvider === 'gemini') {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.aiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+          summaryText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No summary returned.';
+        } else {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${settings.aiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [{ role: 'user', content: prompt }]
+            })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+          summaryText = data.choices?.[0]?.message?.content || 'No summary returned.';
+        }
+        content.textContent = summaryText;
+      } catch (err) {
+        content.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Get AI Summary';
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // ==================== INIT ====================
+    loadSettingsUI();
+    renderDraftFields();
+    populateSelectors();
+    renderPublicForm();
+  </script>
+</body>
+</html>
